@@ -107,6 +107,14 @@
   nav.dock button.on{background:rgba(255,255,255,.92);color:var(--dark);font-weight:600}
   .toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);padding:12px 18px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
   .toast.show{opacity:1}
+  .media img,.media video{display:block;width:100%;border-radius:18px;margin-top:8px;background:rgba(0,0,0,.2)}
+  .frame{position:relative;padding-top:56.25%;margin-top:8px;border-radius:18px;overflow:hidden}
+  .frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .frow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .frow .pill{padding:5px 12px;font-size:12px}
+  .overlay{position:fixed;inset:0;z-index:20;background:#0e1620;display:flex;flex-direction:column}
+  .overlay .ovbar{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+  .overlay iframe{flex:1;border:0;background:#fff}
   .hidden{display:none!important}
   .center{text-align:center}.empty{color:var(--muted);text-align:center;padding:26px 0}
   .creds{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:rgba(0,0,0,.2);border-radius:14px;padding:12px;white-space:pre-wrap}
@@ -256,6 +264,56 @@ function last14(logs){
   return `<div class="dots">${Array.from({length:14},(_,i)=>addDays(today(), i-14)).map(d=>`<i class="${set.has(d)?'on':'miss'}" title="${d}"></i>`).join('')}</div>`;
 }
 
+
+// ---------- archivos de contenidos ----------
+async function loadFiles(){
+  const { data, error } = await sb.from('audit_content_files').select('*').order('position').order('created_at');
+  if (error) throw error;
+  const paths = data.filter(f=>f.kind==='file' && f.path).map(f=>f.path);
+  let urls = {};
+  if (paths.length) {
+    const r = await sb.storage.from('contenidos').createSignedUrls(paths, 6*3600);
+    if (!r.error) r.data.forEach(x => { if (x.signedUrl) urls[x.path] = x.signedUrl; });
+  }
+  S.files = {};
+  data.forEach(f => { f.href = f.kind === 'link' ? f.url : urls[f.path]; (S.files[f.content_key] ||= []).push(f); });
+}
+function embedUrl(u){
+  let m = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([\w-]{6,})/);
+  if (m) return 'https://www.youtube-nocookie.com/embed/' + m[1];
+  m = u.match(/vimeo\.com\/(\d+)/); if (m) return 'https://player.vimeo.com/video/' + m[1];
+  m = u.match(/loom\.com\/share\/([\w]+)/); if (m) return 'https://www.loom.com/embed/' + m[1];
+  return null;
+}
+const fileIcon = f => f.kind==='link' ? '🔗' : (f.mime||'').startsWith('image/') ? '🖼️' : (f.mime||'').startsWith('video/') ? '🎬' : (f.mime||'')==='application/pdf' ? '📄' : (f.mime||'').includes('html') ? '🌐' : '📎';
+function fileHTML(f){
+  const name = esc(f.name), href = f.href ? esc(f.href) : '';
+  if (!f.href) return `<div class="glass card small muted">${name}: no disponible</div>`;
+  const mime = f.mime || '';
+  if (f.kind === 'link') {
+    const em = embedUrl(f.url);
+    if (em) return `<div class="glass card media"><h3>${name}</h3><div class="frame"><iframe src="${esc(em)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe></div></div>`;
+    return `<a class="unlock glass" style="text-decoration:none;color:inherit" href="${href}" target="_blank" rel="noopener"><span class="ic">🔗</span><span><div class="t">${name}</div><div class="s">Abrir enlace</div></span><span class="go">↗</span></a>`;
+  }
+  if (mime.startsWith('image/')) return `<div class="glass card media"><h3>${name}</h3><img src="${href}" alt="${name}" loading="lazy"></div>`;
+  if (mime.startsWith('video/')) return `<div class="glass card media"><h3>${name}</h3><video src="${href}" controls playsinline preload="metadata"></video></div>`;
+  if (mime.includes('html')) return `<button class="unlock glass" onclick="openHtml(${f.id})"><span class="ic">🌐</span><span><div class="t">${name}</div><div class="s">Abrir</div></span><span class="go">›</span></button>`;
+  const label = mime === 'application/pdf' ? 'Abrir PDF' : 'Descargar';
+  return `<a class="unlock glass" style="text-decoration:none;color:inherit" href="${href}" target="_blank" rel="noopener"><span class="ic">${fileIcon(f)}</span><span><div class="t">${name}</div><div class="s">${label}</div></span><span class="go">↗</span></a>`;
+}
+function filesHTML(key){ const fs = (S.files||{})[key] || []; return fs.length ? `<h2>Material</h2>${fs.map(fileHTML).join('')}` : ''; }
+async function openHtml(id){
+  const f = Object.values(S.files).flat().find(x=>x.id===id); if (!f) return;
+  try {
+    const html = await (await fetch(f.href)).text();
+    const ov = document.createElement('div'); ov.className = 'overlay';
+    ov.innerHTML = `<div class="ovbar"><span>${esc(f.name)}</span><button class="pill glass" id="ovx">Cerrar ✕</button></div><iframe sandbox="allow-scripts allow-popups"></iframe>`;
+    document.body.appendChild(ov);
+    ov.querySelector('iframe').srcdoc = html;
+    ov.querySelector('#ovx').onclick = () => ov.remove();
+  } catch (e) { toast('No se pudo abrir el archivo'); }
+}
+
 // ================= AUTH =================
 function renderAuth(mode){
   $dock.classList.add('hidden');
@@ -312,6 +370,7 @@ async function loadClient(){
   for (const r of [e,l,fb,ve,c]) if (r.error) throw r.error;
   S = { entries: e.data, logs: l.data, feedback: fb.data, volver: ve.data, content: Object.fromEntries(c.data.map(x=>[x.key,x])) };
   S.u = unlocks(profile, S.entries, S.logs, S.volver);
+  await loadFiles();
 }
 function clientRoute(arg){
   dock([['inicio','Inicio'],['auditoria','Auditoría'],...(S.u.registro.open?[['registro','Registro']]:[]),['recursos','Recursos']], ['dia'].includes(view)?'auditoria':['informe','plan','recargar','volver','satisfaccion'].includes(view)?'recursos':view);
@@ -488,7 +547,7 @@ function contentPage(key, pillar, extra=''){
   const c = S.content[key] || { title: key, body: '' };
   $app.innerHTML = `${header(c.title)}<button class="btn-link" onclick="go('recursos')">← Recursos</button>
     <div class="pill glass">${pillar}</div><h1>${esc(c.title)}</h1>${extra}
-    <div class="glass card content">${fmtText(c.body)}</div>`;
+    ${c.body.trim() ? `<div class="glass card content">${fmtText(c.body)}</div>` : ''}${filesHTML(key)}`;
 }
 function cRecargar(){ if (guard('recargar')) contentPage('recargar', 'Pilar 3 · Fase Reordenar'); }
 function cVolver(){
@@ -541,6 +600,7 @@ async function loadCoach(){
       return { p: cl, entries, logs, feedback, volver, done, va, w, last, comp: done ? compliance(logs) : null,
         sat: feedback.length ? feedback[feedback.length-1].score : null, needsPlan: done && !cl.plan_unlocked };
     }) };
+  await loadFiles();
 }
 function coachRoute(arg){
   dock([['clientes','Clientes'],['alta','Nuevo cliente'],['contenidos','Contenidos']], view === 'cliente' ? 'clientes' : view);
@@ -650,11 +710,50 @@ function kAlta(){
 function kContenidos(){
   const keys = ['recargar','volver'];
   $app.innerHTML = `${header('Coach')}<div class="pill glass">Contenidos</div><h1>Tus protocolos</h1>
-    <p class="lead">Lo que escribas acá lo ven tus clientes cuando se desbloquea. Podés usar **negrita**.</p>
-    ${keys.map(k => { const c = S.content[k] || { title: k, body: '' }; return `<div class="glass card">
+    <p class="lead">Lo que escribas o subas acá lo ven tus clientes cuando se desbloquea. Podés usar **negrita** en el texto.</p>
+    ${keys.map(k => { const c = S.content[k] || { title: k, body: '' }, fs = (S.files||{})[k] || []; return `<div class="glass card">
       <label class="f" style="margin-top:0">Título</label><input type="text" id="t_${k}" value="${esc(c.title)}">
-      <label class="f">Contenido</label><textarea id="b_${k}" style="min-height:220px">${esc(c.body)}</textarea>
-      <div style="height:12px"></div><button class="btn btn-main" onclick="saveContent('${k}')">Guardar <span class="arr">↗</span></button></div>`; }).join('')}`;
+      <label class="f">Texto</label><textarea id="b_${k}" style="min-height:180px">${esc(c.body)}</textarea>
+      <div style="height:12px"></div><button class="btn btn-main" onclick="saveContent('${k}')">Guardar texto <span class="arr">↗</span></button>
+      <label class="f" style="margin-top:24px">Material <span>(PDF, imágenes, videos, HTML, hasta 50 MB cada uno)</span></label>
+      <ul class="list">${fs.map(f=>`<li class="frow"><span>${fileIcon(f)} ${esc(f.name)}</span><span class="row" style="flex:0 0 auto;gap:4px">
+        ${f.href?`<a class="pill glass" style="text-decoration:none" href="${esc(f.href)}" target="_blank" rel="noopener">Ver</a>`:''}
+        <button class="pill glass" onclick="delFile(${f.id})">Borrar</button></span></li>`).join('') || '<li class="muted small">Todavía no subiste nada.</li>'}</ul>
+      <div style="height:10px"></div>
+      <label class="btn btn-glass" style="width:100%;cursor:pointer">Subir archivos<input type="file" multiple hidden accept=".pdf,.html,.htm,image/*,video/*,audio/*,application/pdf,text/html" onchange="uploadFiles('${k}', this)"></label>
+      <div class="err" id="up_${k}"></div>
+      <div class="row" style="margin-top:10px"><input type="text" id="ln_${k}" placeholder="Nombre del link"><input type="url" id="lu_${k}" placeholder="https://youtube.com/…"></div>
+      <div style="height:8px"></div><button class="btn btn-glass" style="width:100%" onclick="addLink('${k}')">Agregar link (YouTube, Vimeo, Loom, Drive…)</button>
+    </div>`; }).join('')}`;
+}
+async function uploadFiles(k, input){
+  const files = [...input.files], st = document.getElementById('up_'+k); if (!files.length) return;
+  const base = ((S.files||{})[k] || []).length;
+  for (const [i, f] of files.entries()) {
+    if (f.size > 50*1024*1024) { st.textContent = `"${f.name}" pesa más de 50 MB. Subilo a YouTube o Drive y agregalo como link.`; continue; }
+    st.style.color = 'var(--muted)'; st.textContent = `Subiendo ${i+1} de ${files.length}: ${f.name}…`;
+    const safe = f.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w.\-]+/g,'_');
+    const path = `${k}/${Date.now()}_${safe}`;
+    const up = await sb.storage.from('contenidos').upload(path, f, { contentType: f.type || undefined, upsert: false });
+    if (up.error) { st.style.color = ''; st.textContent = `No se pudo subir "${f.name}": ${up.error.message}`; continue; }
+    const ins = await sb.from('audit_content_files').insert({ content_key: k, kind: 'file', name: f.name.replace(/\.[^.]+$/, ''), path, mime: f.type || null, size: f.size, position: base + i });
+    if (ins.error) { st.style.color = ''; st.textContent = ins.error.message; }
+  }
+  await loadFiles(); toast('Material actualizado'); kContenidos();
+}
+async function addLink(k){
+  const name = document.getElementById('ln_'+k).value.trim(), url = document.getElementById('lu_'+k).value.trim();
+  if (!/^https:\/\//.test(url)) return toast('El link tiene que empezar con https://');
+  const { error } = await sb.from('audit_content_files').insert({ content_key: k, kind: 'link', name: name || url, url, position: ((S.files||{})[k]||[]).length });
+  if (error) return toast('Error: ' + error.message);
+  await loadFiles(); toast('Link agregado'); kContenidos();
+}
+async function delFile(id){
+  const f = Object.values(S.files).flat().find(x=>x.id===id); if (!f) return;
+  if (f.path) await sb.storage.from('contenidos').remove([f.path]);
+  const { error } = await sb.from('audit_content_files').delete().eq('id', id);
+  if (error) return toast('Error: ' + error.message);
+  await loadFiles(); toast('Borrado'); kContenidos();
 }
 async function saveContent(k){
   const { error } = await sb.from('audit_content').upsert({ key: k, title: document.getElementById('t_'+k).value.trim() || k,

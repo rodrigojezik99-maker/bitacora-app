@@ -144,3 +144,29 @@ insert into public.audit_content (key, title, body) values
 on conflict (key) do nothing;
 
 revoke all on function public.audit_handle_new_user() from public, anon, authenticated;
+
+-- Material de contenidos (archivos y links)
+create table if not exists public.audit_content_files (
+  id bigint generated always as identity primary key,
+  content_key text not null references public.audit_content(key) on delete cascade,
+  kind text not null check (kind in ('file','link')),
+  name text not null check (char_length(name) <= 200),
+  path text,
+  url text check (url is null or url ~ '^https://'),
+  mime text,
+  size bigint,
+  position integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists audit_content_files_key_idx on public.audit_content_files(content_key, position);
+alter table public.audit_content_files enable row level security;
+create policy "leer archivos" on public.audit_content_files for select to authenticated using (true);
+create policy "coach crea archivos" on public.audit_content_files for insert to authenticated with check ((select public.audit_is_coach()));
+create policy "coach edita archivos" on public.audit_content_files for update to authenticated using ((select public.audit_is_coach())) with check ((select public.audit_is_coach()));
+create policy "coach borra archivos" on public.audit_content_files for delete to authenticated using ((select public.audit_is_coach()));
+insert into storage.buckets (id, name, public, file_size_limit) values ('contenidos', 'contenidos', false, 52428800) on conflict (id) do nothing;
+create policy "contenidos leer" on storage.objects for select to authenticated using (bucket_id = 'contenidos');
+create policy "contenidos subir coach" on storage.objects for insert to authenticated with check (bucket_id = 'contenidos' and (select public.audit_is_coach()));
+create policy "contenidos editar coach" on storage.objects for update to authenticated using (bucket_id = 'contenidos' and (select public.audit_is_coach()));
+create policy "contenidos borrar coach" on storage.objects for delete to authenticated using (bucket_id = 'contenidos' and (select public.audit_is_coach()));
+create unique index if not exists audit_one_coach on public.audit_profiles ((true)) where role = 'coach';
