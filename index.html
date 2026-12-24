@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b3a4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Bitácora</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --glass:rgba(255,255,255,.13); --glass-strong:rgba(255,255,255,.22); --stroke:rgba(255,255,255,.28);
+    --ink:#fff; --muted:rgba(255,255,255,.72); --faint:rgba(255,255,255,.45);
+    --screen:#FF9B7A; --own:#8FE3B5; --warn:#FFD48A; --dark:#16202b;
+    --r:28px; --serif:"Fraunces",Georgia,"Times New Roman",serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%;color:var(--ink);font:16px/1.5 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  body{background:#2b3a4a}
+  .bg{position:fixed;inset:0;z-index:-2;background:
+      linear-gradient(180deg,#5f7fa3 0%,#9fb6cc 38%,#53687a 62%,#1d2a36 100%)}
+  .bg::before{content:"";position:absolute;inset:0;background:url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1600&q=70") center/cover no-repeat}
+  .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,32,46,.35) 0%,rgba(20,32,46,.15) 30%,rgba(14,22,32,.55) 75%,rgba(10,16,24,.8) 100%)}
+  .wrap{max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom))}
+  .glass{background:var(--glass);border:1px solid var(--stroke);border-radius:var(--r);
+    -webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);box-shadow:0 10px 40px rgba(0,0,0,.18)}
+  .card{padding:20px;margin-bottom:14px}
+  header.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+  .logo{display:flex;align-items:center;gap:10px;padding:8px 16px 8px 10px;border-radius:99px;font-family:var(--serif);font-size:15px}
+  .logo i{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.9);color:var(--dark);display:grid;place-items:center;font-style:normal;font-size:14px}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:99px;font-size:13px;color:#fff}
+  h1{font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em;margin:14px 0 10px;text-shadow:0 2px 20px rgba(0,0,0,.25)}
+  h2{font-family:var(--serif);font-weight:400;font-size:22px;margin:28px 0 12px}
+  h3{font-size:15px;font-weight:600;margin:0 0 6px}
+  p.lead{color:var(--muted);margin:0 0 20px}
+  .muted{color:var(--muted)} .small{font-size:13px}
+  button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:99px;padding:14px 22px;font-weight:600}
+  .btn-main{width:100%;background:rgba(255,255,255,.92);color:var(--dark)}
+  .btn-main .arr{width:28px;height:28px;border-radius:50%;background:var(--dark);color:#fff;display:grid;place-items:center;font-size:14px}
+  .btn-main:disabled{opacity:.55}
+  .btn-glass{background:var(--glass-strong);border:1px solid var(--stroke)}
+  .btn-link{color:#fff;font-weight:600;padding:6px 0;text-decoration:underline;text-underline-offset:3px}
+  label.f{display:block;font-size:14px;font-weight:600;margin:18px 0 8px}
+  label.f span{font-weight:400;color:var(--muted)}
+  input,textarea,select{width:100%;font:inherit;color:#fff;padding:13px 16px;border-radius:16px;border:1px solid var(--stroke);background:rgba(255,255,255,.1)}
+  input::placeholder,textarea::placeholder{color:var(--faint)}
+  input:focus,textarea:focus{outline:none;border-color:#fff;background:rgba(255,255,255,.16)}
+  input[type=time]::-webkit-calendar-picker-indicator,input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1)}
+  textarea{min-height:90px;resize:vertical}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .err{color:var(--warn);font-size:14px;margin-top:12px;min-height:1em}
+  .chips{display:flex;gap:8px}
+  .chip{flex:1;padding:12px 0;border-radius:14px;border:1px solid var(--stroke);background:rgba(255,255,255,.08);font-weight:600}
+  .chip.on{background:rgba(255,255,255,.92);color:var(--dark)}
+  .chips.ten{flex-wrap:wrap}.chips.ten .chip{flex:0 0 calc(20% - 7px)}
+  .hint{display:flex;justify-content:space-between;font-size:12px;color:var(--faint);margin-top:6px}
+  .dur{display:flex;gap:8px;align-items:center}.dur input{text-align:center}.dur .u{color:var(--muted);font-size:14px}
+  .days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:14px 0 6px}
+  .day{aspect-ratio:1;border-radius:16px;border:1px solid var(--stroke);background:rgba(255,255,255,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:600}
+  .day small{font-size:10px;font-weight:500;color:var(--muted)}
+  .day.done{background:rgba(255,255,255,.9);color:var(--dark)}.day.done small{color:#5b6b7a}
+  .progress{height:6px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+  .progress i{display:block;height:100%;background:#fff;border-radius:99px}
+  .vs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .vs .box{border-radius:20px;padding:14px;background:rgba(255,255,255,.08);border:1px solid var(--stroke)}
+  .vs .k{font-size:13px;font-weight:600}.vs .s .k{color:var(--screen)}.vs .o .k{color:var(--own)}
+  .vs .v{font-family:var(--serif);font-size:30px;line-height:1.15;margin-top:2px}
+  .vs .d{font-size:12px;color:var(--faint)}
+  .bar{display:flex;height:10px;border-radius:99px;overflow:hidden;margin-top:14px;background:rgba(255,255,255,.15)}
+  .bar .bs{background:var(--screen)}.bar .bo{background:var(--own)}
+  .ratio{margin-top:12px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .stat{padding:12px 14px;border-radius:20px}
+  .stat .k{font-size:12px;color:var(--muted)}.stat .v{font-family:var(--serif);font-size:22px}
+  .stat .v small{font-family:"Inter",sans-serif;font-size:12px;color:var(--muted)}
+  ul.list{margin:0;padding:0;list-style:none}
+  ul.list li{padding:11px 0;border-top:1px solid rgba(255,255,255,.14)}ul.list li:first-child{border-top:0}
+  ul.list b{color:var(--muted);font-weight:600;font-size:13px;margin-right:8px}
+  .unlock{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px 18px;margin-bottom:10px;border-radius:24px}
+  .unlock .ic{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.9);color:var(--dark);font-size:18px}
+  .unlock.locked{opacity:.62}.unlock.locked .ic{background:rgba(255,255,255,.15);color:#fff}
+  .unlock .t{font-weight:600}.unlock .s{font-size:13px;color:var(--muted)}
+  .unlock .go{margin-left:auto;font-size:18px;color:var(--muted)}
+  .alert{border-color:rgba(255,212,138,.6);background:rgba(255,190,90,.18)}
+  .content{white-space:pre-wrap;line-height:1.6}
+  .client{display:block;width:100%;text-align:left;padding:18px;margin-bottom:12px;border-radius:24px}
+  .client .n{font-family:var(--serif);font-size:20px}
+  .client .m{font-size:13px;color:var(--muted);margin-top:4px}
+  .dots{display:flex;gap:4px;margin:12px 0 4px}.dots i{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.18)}
+  .dots i.on{background:#fff}.dots i.miss{background:rgba(255,155,122,.55)}
+  .tag{display:inline-block;font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;margin:6px 6px 0 0;background:rgba(255,255,255,.16)}
+  .tag.warn{background:rgba(255,190,90,.3);color:#FFE2B0}.tag.ok{background:rgba(143,227,181,.22);color:#C9F5DC}
+  table.t{width:100%;border-collapse:collapse;font-size:13px}
+  table.t th,table.t td{padding:8px 4px;text-align:center;border-top:1px solid rgba(255,255,255,.14)}
+  table.t th{color:var(--muted);font-weight:600}table.t tr:first-child th{border-top:0}
+  .scroll{overflow-x:auto}
+  .switch{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .tog{width:52px;height:30px;border-radius:99px;background:rgba(255,255,255,.2);position:relative;flex:none;border:1px solid var(--stroke)}
+  .tog::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s}
+  .tog.on{background:rgba(143,227,181,.6)}.tog.on::after{left:25px}
+  nav.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:4px;padding:6px;border-radius:99px;z-index:5;max-width:calc(100% - 24px)}
+  nav.dock button{padding:10px 14px;border-radius:99px;font-size:14px;color:var(--muted);white-space:nowrap}
+  nav.dock button.on{background:rgba(255,255,255,.92);color:var(--dark);font-weight:600}
+  .toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);padding:12px 18px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+  .toast.show{opacity:1}
+  .hidden{display:none!important}
+  .center{text-align:center}.empty{color:var(--muted);text-align:center;padding:26px 0}
+  .creds{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:rgba(0,0,0,.2);border-radius:14px;padding:12px;white-space:pre-wrap}
+  @media print{
+    .bg,nav.dock,header.top,.noprint{display:none!important}
+    body{background:#fff;color:#111}.glass{background:#fff;border:1px solid #ddd;box-shadow:none;backdrop-filter:none}
+    .muted,p.lead,.vs .d,.stat .k{color:#555}.vs .box{border-color:#ddd}
+  }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="wrap" id="app"><p class="empty">Cargando…</p></div>
+<nav class="dock glass hidden" id="dock"></nav>
+<div class="toast glass" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ===== Configuración =====
+const SUPABASE_URL = "https://kyrvpipajglmyhhunkcf.supabase.co";
+const SUPABASE_KEY = "sb_publishable_tqTWRCIa7dnSAnELm2Xsyw_ewfm7pWk";
+const PROGRAM_WEEKS = 12;
+// =========================
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "bitacora-session" } });
+const $app = document.getElementById('app'), $dock = document.getElementById('dock');
+let me = null, profile = null;
+let S = {}; // datos cargados
+
+// ---------- utilidades ----------
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtMin = m => { if (m == null || isNaN(m)) return '–'; m = Math.round(m); const h = Math.floor(m/60), r = m%60; return h ? `${h}h ${String(r).padStart(2,'0')}m` : `${r}m`; };
+const avg = a => { const v = a.filter(x => x != null && !isNaN(x)); return v.length ? v.reduce((s,x)=>s+x,0)/v.length : null; };
+const fx = (n, d=1) => n == null ? '–' : n.toFixed(d).replace(/\.0$/, '');
+const toast = t => { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'), 2200); };
+const localISO = (d = new Date()) => { const z = new Date(d.getTime() - d.getTimezoneOffset()*60000); return z.toISOString().slice(0,10); };
+const today = () => localISO();
+const dayDiff = (a, b) => Math.round((Date.UTC(...b.split('-').map((x,i)=>i===1?x-1:+x)) - Date.UTC(...a.split('-').map((x,i)=>i===1?x-1:+x))) / 86400000);
+const addDays = (iso, n) => { const [y,m,d] = iso.split('-').map(Number); return localISO(new Date(y, m-1, d+n, 12)); };
+const niceDate = iso => new Date(iso + 'T12:00').toLocaleDateString('es-AR', { weekday:'short', day:'numeric', month:'short' });
+const ago = d => { if (!d) return 'sin actividad'; const s = (Date.now() - new Date(d))/1000;
+  if (s < 3600) return 'hace un rato'; if (s < 86400) return `hace ${Math.floor(s/3600)} h`; const dd = Math.floor(s/86400); return dd === 1 ? 'ayer' : `hace ${dd} días`; };
+const sleepFromEntry = e => { if (!e.bed_time || !e.wake_time) return null; const [bh,bm]=e.bed_time.split(':').map(Number), [wh,wm]=e.wake_time.split(':').map(Number);
+  let d = (wh*60+wm) - (bh*60+bm); if (d <= 0) d += 1440; return d; };
+const fmtText = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+
+// ---------- reglas del programa ----------
+function programWeek(p){ return Math.min(PROGRAM_WEEKS, Math.max(1, Math.floor(dayDiff(p.start_date, today())/7) + 1)); }
+function phase(w){ return w <= 2 ? 'Despertar' : w <= 8 ? 'Reordenar' : 'Sostener'; }
+function auditDone(entries){ return new Set(entries.map(e=>e.day)).size === 7; }
+// Fecha de la última actividad registrada (auditoría o registro diario)
+function lastActivity(entries, logs){
+  const a = entries.map(e => localISO(new Date(e.updated_at)));
+  const b = logs.map(l => l.log_date);
+  return [...a, ...b].sort().pop() || null;
+}
+// VOLVER: auditoría completa y 2 días seguidos (antes de hoy) sin registrar
+function volverActive(entries, logs){
+  if (!auditDone(entries)) return false;
+  const last = lastActivity(entries, logs);
+  return !!last && dayDiff(last, today()) >= 3;
+}
+// Cumplimiento: días con registro en los últimos 7 días (sin contar hoy)
+function compliance(logs){
+  const set = new Set(logs.map(l=>l.log_date)); let n = 0;
+  for (let i = 1; i <= 7; i++) if (set.has(addDays(today(), -i))) n++;
+  return n;
+}
+function unlocks(p, entries, logs, volverEvents){
+  const w = programWeek(p), done = auditDone(entries), va = volverActive(entries, logs);
+  return {
+    auditoria: { open: true },
+    informe:   { open: done, why: 'Se desbloquea al completar los 7 días de auditoría' },
+    plan:      { open: !!p.plan_unlocked, why: 'Se desbloquea después de tu llamada de inicio' },
+    recargar:  { open: w >= 3, why: `Se desbloquea en la semana 3 (estás en la ${w})` },
+    volver:    { open: va || volverEvents.length > 0, active: va, why: 'Se activa si pasás 2 días sin registrar' },
+    registro:  { open: done, why: 'Se habilita al terminar la auditoría' },
+  };
+}
+
+// ---------- piezas visuales ----------
+function header(label){
+  return `<header class="top"><div class="logo glass"><i>↗</i>Bitácora</div>
+    <button class="pill glass" onclick="logout()">${esc(label)} · Salir</button></header>`;
+}
+function dock(items, current){
+  $dock.classList.remove('hidden');
+  $dock.innerHTML = items.map(([k,l]) => `<button class="${k===current?'on':''}" onclick="go('${k}')">${l}</button>`).join('');
+}
+function chips(name, val, max=5){
+  return `<div class="chips ${max>5?'ten':''}" data-name="${name}">${Array.from({length:max},(_,i)=>i+1).map(n=>`<button type="button" class="chip ${val==n?'on':''}" data-v="${n}">${n}</button>`).join('')}</div>`;
+}
+function bindChips(){ document.querySelectorAll('.chips').forEach(g => g.addEventListener('click', ev => {
+  const b = ev.target.closest('.chip'); if (!b) return; g.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on', c===b)); })); }
+const chipVal = n => { const on = document.querySelector(`.chips[data-name=${n}] .chip.on`); return on ? +on.dataset.v : null; };
+function durHM(name, minutes){
+  const h = minutes != null ? Math.floor(minutes/60) : '', m = minutes != null ? minutes%60 : '';
+  return `<div class="dur"><input type="number" inputmode="numeric" min="0" max="24" name="${name}_h" value="${h}" placeholder="0"><span class="u">h</span>
+    <input type="number" inputmode="numeric" min="0" max="59" name="${name}_m" value="${m}" placeholder="0"><span class="u">min</span></div>`;
+}
+function durM(name, minutes){
+  return `<div class="dur"><input type="number" inputmode="numeric" min="0" max="1440" name="${name}" value="${minutes ?? ''}" placeholder="0"><span class="u">minutos</span></div>`;
+}
+const readNum = (f,k) => { const v = f.get(k); return v === '' || v == null ? null : Math.max(0, parseInt(v,10)); };
+const readHM = (f,k) => { const h = readNum(f,k+'_h'), m = readNum(f,k+'_m'); return h == null && m == null ? null : (h||0)*60 + Math.min(m||0,59); };
+
+function summaryHTML(entries){
+  if (!entries.length) return `<div class="glass card empty">Todavía no hay días cargados.</div>`;
+  const scr = avg(entries.map(e=>e.screen_minutes)), own = avg(entries.map(e=>e.own_minutes)), total = (scr||0)+(own||0);
+  let ratio = '';
+  if (scr != null && own != null) {
+    if (own === 0 && scr > 0) ratio = 'Todo el tiempo libre se fue a la pantalla: 0 minutos para vos.';
+    else if (scr > own) ratio = `Por cada minuto para vos, <b style="color:var(--screen)">${fx(scr/own)} minutos</b> de pantalla.`;
+    else ratio = 'Le diste más tiempo a vos que a la pantalla.';
+  }
+  const thieves = entries.filter(e => e.thief && e.thief.trim()).sort((a,b)=>a.day-b.day);
+  return `
+    <div class="glass card">
+      <div class="vs">
+        <div class="box s"><div class="k">Pantalla</div><div class="v">${fmtMin(scr)}</div><div class="d">promedio por día</div></div>
+        <div class="box o"><div class="k">Tiempo propio</div><div class="v">${fmtMin(own)}</div><div class="d">promedio por día</div></div>
+      </div>
+      ${total ? `<div class="bar"><div class="bs" style="width:${(scr||0)/total*100}%"></div><div class="bo" style="width:${(own||0)/total*100}%"></div></div>` : ''}
+      <div class="ratio">${ratio}</div>
+    </div>
+    <div class="stats">
+      <div class="stat glass"><div class="k">Sueño</div><div class="v">${fmtMin(avg(entries.map(sleepFromEntry)))}</div></div>
+      <div class="stat glass"><div class="k">Calidad</div><div class="v">${fx(avg(entries.map(e=>e.sleep_quality)))}<small>/5</small></div></div>
+      <div class="stat glass"><div class="k">Movimiento</div><div class="v">${fmtMin(avg(entries.map(e=>e.move_minutes)))}</div></div>
+      <div class="stat glass"><div class="k">Energía AM</div><div class="v">${fx(avg(entries.map(e=>e.energy_am)))}<small>/5</small></div></div>
+      <div class="stat glass"><div class="k">Energía PM</div><div class="v">${fx(avg(entries.map(e=>e.energy_pm)))}<small>/5</small></div></div>
+      <div class="stat glass"><div class="k">Días</div><div class="v">${entries.length}<small>/7</small></div></div>
+    </div>
+    ${thieves.length ? `<h2>Lo que te robó tiempo o energía</h2><div class="glass card"><ul class="list">
+      ${thieves.map(e=>`<li><b>Día ${e.day}</b>${esc(e.thief)}</li>`).join('')}</ul></div>` : ''}`;
+}
+function auditTable(entries){
+  const by = Object.fromEntries(entries.map(e=>[e.day,e])), D = [1,2,3,4,5,6,7];
+  const rows = [['Acostarse',e=>e.bed_time?.slice(0,5)],['Levantarse',e=>e.wake_time?.slice(0,5)],['Sueño 1-5',e=>e.sleep_quality],
+    ['Pantalla',e=>fmtMin(e.screen_minutes)],['Movim.',e=>fmtMin(e.move_minutes)],['T. propio',e=>fmtMin(e.own_minutes)],
+    ['Energía AM',e=>e.energy_am],['Energía PM',e=>e.energy_pm]];
+  return `<div class="glass card scroll"><table class="t"><tr><th></th>${D.map(d=>`<th>D${d}</th>`).join('')}</tr>
+    ${rows.map(([k,f])=>`<tr><th style="text-align:left">${k}</th>${D.map(d=>`<td>${by[d] ? esc(f(by[d]) ?? '–') : '·'}</td>`).join('')}</tr>`).join('')}</table></div>`;
+}
+function last14(logs){
+  const set = new Set(logs.map(l=>l.log_date));
+  return `<div class="dots">${Array.from({length:14},(_,i)=>addDays(today(), i-14)).map(d=>`<i class="${set.has(d)?'on':'miss'}" title="${d}"></i>`).join('')}</div>`;
+}
+
+// ================= AUTH =================
+function renderAuth(mode){
+  $dock.classList.add('hidden');
+  const signup = mode === 'signup';
+  $app.innerHTML = `
+    <header class="top"><div class="logo glass"><i>↗</i>Bitácora</div></header>
+    <div class="pill glass">Salí del piloto automático</div>
+    <h1>${signup ? 'Crear cuenta' : 'Retomá el control de tu tiempo, tu energía y tu cuerpo'}</h1>
+    <p class="lead">${signup ? 'Esta pantalla es solo para el coach.' : 'Entrá con el email y la contraseña que te pasó tu coach. Solo la primera vez: después queda guardado en este dispositivo.'}</p>
+    <form class="glass card" id="authForm">
+      ${signup ? `<label class="f" style="margin-top:0">Nombre</label><input type="text" name="name" required autocomplete="name">` : ''}
+      <label class="f" ${signup?'':'style="margin-top:0"'}>Email</label><input type="email" name="email" required autocomplete="email">
+      <label class="f">Contraseña</label><input type="password" name="password" required minlength="6" autocomplete="${signup?'new-password':'current-password'}">
+      <div style="height:20px"></div>
+      <button class="btn btn-main" type="submit">${signup ? 'Crear cuenta' : 'Entrar'} <span class="arr">↗</span></button>
+      <div class="err" id="authErr"></div>
+    </form>`;
+  document.getElementById('authForm').onsubmit = async ev => {
+    ev.preventDefault();
+    const f = new FormData(ev.target), btn = ev.target.querySelector('button[type=submit]'), err = document.getElementById('authErr');
+    btn.disabled = true; err.textContent = '';
+    try {
+      if (signup) {
+        const { data, error } = await sb.auth.signUp({ email: f.get('email'), password: f.get('password'),
+          options: { data: { full_name: f.get('name') }, emailRedirectTo: location.origin + location.pathname } });
+        if (error) throw error;
+        if (!data.session) { err.textContent = 'Revisá tu email para confirmar la cuenta y después entrá.'; btn.disabled = false; return; }
+        history.replaceState(null, '', location.pathname);
+      } else {
+        const { error } = await sb.auth.signInWithPassword({ email: f.get('email'), password: f.get('password') });
+        if (error) throw error;
+      }
+      await boot();
+    } catch (e) {
+      err.textContent = /Invalid login/i.test(e.message) ? 'Email o contraseña incorrectos.' : /registered/i.test(e.message) ? 'Ese email ya tiene cuenta.' : e.message;
+      btn.disabled = false;
+    }
+  };
+}
+async function logout(){ await sb.auth.signOut(); me = profile = null; S = {}; renderAuth(); }
+
+// ================= CLIENTE =================
+let view = 'inicio';
+function go(v, arg){ view = v; window.scrollTo(0,0); (profile.role === 'coach' ? coachRoute : clientRoute)(arg); }
+
+async function loadClient(){
+  const [e, l, fb, ve, c] = await Promise.all([
+    sb.from('audit_entries').select('*').eq('user_id', me.id).order('day'),
+    sb.from('audit_daily_logs').select('*').eq('user_id', me.id).order('log_date', { ascending:false }).limit(120),
+    sb.from('audit_feedback').select('*').eq('user_id', me.id),
+    sb.from('audit_volver_events').select('*').eq('user_id', me.id),
+    sb.from('audit_content').select('*'),
+  ]);
+  for (const r of [e,l,fb,ve,c]) if (r.error) throw r.error;
+  S = { entries: e.data, logs: l.data, feedback: fb.data, volver: ve.data, content: Object.fromEntries(c.data.map(x=>[x.key,x])) };
+  S.u = unlocks(profile, S.entries, S.logs, S.volver);
+}
+function clientRoute(arg){
+  dock([['inicio','Inicio'],['auditoria','Auditoría'],...(S.u.registro.open?[['registro','Registro']]:[]),['recursos','Recursos']], ['dia'].includes(view)?'auditoria':['informe','plan','recargar','volver','satisfaccion'].includes(view)?'recursos':view);
+  ({ inicio: cInicio, auditoria: cAuditoria, dia: cDia, registro: cRegistro, recursos: cRecursos, informe: cInforme,
+     plan: cPlan, recargar: cRecargar, volver: cVolver, satisfaccion: cSatisfaccion }[view] || cInicio)(arg);
+}
+
+function unlockList(){
+  const u = S.u, items = [
+    ['auditoria','📋','Auditoría de 7 días', auditDone(S.entries) ? 'Completa' : `${new Set(S.entries.map(e=>e.day)).size}/7 días`, u.auditoria],
+    ['informe','📄','Tu informe de punto de partida','Tus números reales', u.informe],
+    ['plan','🏃','Plan de movimiento','3 días por semana, sin gimnasio obligatorio', u.plan],
+    ['recargar','🔋','Protocolo RECARGAR','Sueño y pantalla, de a poco', u.recargar],
+    ['volver','↩︎','Protocolo VOLVER','Para la semana que sale mal', u.volver],
+  ];
+  return items.map(([k,ic,t,s,st]) => `<button class="unlock glass ${st.open?'':'locked'}" onclick="${st.open?`go('${k}')`:`toast('${esc(st.why)}')`}">
+    <span class="ic">${st.open ? ic : '🔒'}</span><span><div class="t">${t}</div><div class="s">${st.open ? s : st.why}</div></span><span class="go">${st.open?'›':''}</span></button>`).join('');
+}
+
+function cInicio(){
+  const w = programWeek(profile), first = (profile.full_name||'').split(' ')[0], done = auditDone(S.entries);
+  const daysDone = new Set(S.entries.map(e=>e.day)), next = [1,2,3,4,5,6,7].find(d=>!daysDone.has(d));
+  const loggedToday = S.logs.some(l=>l.log_date===today());
+  const rated = S.feedback.some(f=>f.week===w);
+  let task;
+  if (!done) task = `<h3>Hoy te toca</h3><p class="muted" style="margin:0 0 14px">Cargar el día ${next} de tu auditoría. Te lleva 2 minutos.</p>
+    <button class="btn btn-main" onclick="go('dia', ${next})">Cargar día ${next} <span class="arr">↗</span></button>`;
+  else if (!loggedToday) task = `<h3>Registro de hoy</h3><p class="muted" style="margin:0 0 14px">Sueño, movimiento y tiempo propio. 30 segundos.</p>
+    <button class="btn btn-main" onclick="go('registro')">Registrar hoy <span class="arr">↗</span></button>`;
+  else task = `<h3>Hoy ya registraste ✓</h3><p class="muted" style="margin:0">Llevás ${compliance(S.logs)} de los últimos 7 días registrados.</p>`;
+  $app.innerHTML = `${header(first || 'Mi cuenta')}
+    <div class="pill glass">Semana ${w} de ${PROGRAM_WEEKS} · ${phase(w)}</div>
+    <h1>${first ? `Hola, ${esc(first)}` : 'Hola'}</h1>
+    <p class="lead">${done ? 'Un día a la vez. Lo importante es no cortar la cadena dos días seguidos.' : 'Primero, medí tu semana real. Sin juzgarte: solo observá.'}</p>
+    ${S.u.volver.active ? `<div class="glass card alert"><h3>Se activó el Protocolo VOLVER</h3>
+      <p class="muted" style="margin:0 0 14px">Pasaron unos días sin registrar. No arrancás de cero: retomás desde donde estás.</p>
+      <button class="btn btn-main" onclick="go('volver')">Abrir VOLVER <span class="arr">↗</span></button></div>` : ''}
+    <div class="glass card">${task}</div>
+    ${done && !rated ? `<button class="unlock glass" onclick="go('satisfaccion')"><span class="ic">★</span><span><div class="t">¿Cómo venís con el programa?</div><div class="s">Puntuá la semana ${w}, te lleva 10 segundos</div></span><span class="go">›</span></button>` : ''}
+    <h2>Tu camino</h2>${unlockList()}`;
+}
+
+function cAuditoria(){
+  const done = new Set(S.entries.map(e=>e.day)), next = [1,2,3,4,5,6,7].find(d=>!done.has(d));
+  $app.innerHTML = `${header('Auditoría')}
+    <div class="pill glass">Pilar 1 · Tu semana en números</div>
+    <h1>${next ? `Día ${next} de 7` : 'Auditoría completa'}</h1>
+    <p class="lead">${next ? 'Cargá tu día a la noche, antes de dormir.' : 'Se desbloqueó tu informe. Llevalo a la llamada de inicio.'}</p>
+    <div class="glass card">
+      <div class="progress"><i style="width:${done.size/7*100}%"></i></div>
+      <div class="days">${[1,2,3,4,5,6,7].map(d=>`<button class="day ${done.has(d)?'done':''}" onclick="go('dia',${d})"><small>Día</small>${d}</button>`).join('')}</div>
+      ${next ? `<div style="height:8px"></div><button class="btn btn-main" onclick="go('dia',${next})">Cargar día ${next} <span class="arr">↗</span></button>`
+             : `<div style="height:8px"></div><button class="btn btn-main" onclick="go('informe')">Ver mi informe <span class="arr">↗</span></button>`}
+    </div>
+    <h2>Resumen hasta ahora</h2>${summaryHTML(S.entries)}`;
+}
+
+function cDia(day){
+  const e = S.entries.find(x=>x.day===day) || {};
+  $app.innerHTML = `${header('Día ' + day)}
+    <button class="btn-link" onclick="go('auditoria')">← Volver</button>
+    <h1>¿Cómo fue tu día ${day}?</h1>
+    <p class="lead">Estimá sin obsesionarte. La pantalla la ves en el tiempo de uso del celular.</p>
+    <form id="f">
+      <div class="glass card">
+        <div class="row"><div><label class="f" style="margin-top:0">Me acosté</label><input type="time" name="bed_time" value="${e.bed_time?.slice(0,5) ?? ''}"></div>
+          <div><label class="f" style="margin-top:0">Me levanté</label><input type="time" name="wake_time" value="${e.wake_time?.slice(0,5) ?? ''}"></div></div>
+        <label class="f">Calidad del sueño</label>${chips('sleep_quality', e.sleep_quality)}<div class="hint"><span>Muy mala</span><span>Excelente</span></div>
+      </div>
+      <div class="glass card">
+        <label class="f" style="margin-top:0">📱 Pantalla <span>(redes, videos, juegos)</span></label>${durHM('screen', e.screen_minutes)}
+        <label class="f">🏃 Movimiento <span>(entrenar, caminar)</span></label>${durM('move_minutes', e.move_minutes)}
+        <label class="f">🌱 Tiempo propio <span>(algo elegido para vos)</span></label>${durM('own_minutes', e.own_minutes)}
+      </div>
+      <div class="glass card">
+        <label class="f" style="margin-top:0">Energía a la mañana</label>${chips('energy_am', e.energy_am)}
+        <label class="f">Energía a la tarde</label>${chips('energy_pm', e.energy_pm)}<div class="hint"><span>Muy baja</span><span>Muy alta</span></div>
+      </div>
+      <div class="glass card"><label class="f" style="margin-top:0">¿Qué te robó tiempo o energía hoy?</label>
+        <textarea name="thief" maxlength="500" placeholder="Una línea alcanza">${esc(e.thief ?? '')}</textarea></div>
+      <button class="btn btn-main" type="submit">Guardar día ${day} <span class="arr">↗</span></button><div class="err" id="err"></div>
+    </form>`;
+  bindChips();
+  document.getElementById('f').onsubmit = async ev => {
+    ev.preventDefault(); const f = new FormData(ev.target), btn = ev.target.querySelector('[type=submit]'); btn.disabled = true;
+    const row = { user_id: me.id, day, bed_time: f.get('bed_time') || null, wake_time: f.get('wake_time') || null,
+      sleep_quality: chipVal('sleep_quality'), screen_minutes: readHM(f,'screen'), move_minutes: readNum(f,'move_minutes'),
+      own_minutes: readNum(f,'own_minutes'), energy_am: chipVal('energy_am'), energy_pm: chipVal('energy_pm'),
+      thief: (f.get('thief')||'').trim() || null, updated_at: new Date().toISOString() };
+    const { error } = await sb.from('audit_entries').upsert(row, { onConflict: 'user_id,day' });
+    if (error) { document.getElementById('err').textContent = 'No se pudo guardar: ' + error.message; btn.disabled = false; return; }
+    const wasDone = auditDone(S.entries); await loadClient();
+    toast(!wasDone && auditDone(S.entries) ? '¡Auditoría completa! Se desbloqueó tu informe' : `Día ${day} guardado`);
+    go(!wasDone && auditDone(S.entries) ? 'informe' : 'auditoria');
+  };
+}
+
+function cRegistro(){
+  const t = today(), y = addDays(t,-1);
+  const existing = d => S.logs.find(l=>l.log_date===d) || {};
+  const e = existing(t);
+  $app.innerHTML = `${header('Registro')}
+    <div class="pill glass">${compliance(S.logs)}/7 días registrados esta semana</div>
+    <h1>Registro diario</h1>
+    <p class="lead">Tus 3 indicadores. Si te olvidaste ayer, podés cargarlo ahora.</p>
+    <form id="f">
+      <div class="glass card">
+        <div class="chips" id="dsel"><button type="button" class="chip on" data-d="${t}">Hoy</button><button type="button" class="chip" data-d="${y}">Ayer</button></div>
+        <label class="f">😴 Dormí</label>${durHM('sleep', e.sleep_minutes)}
+        <label class="f">🏃 Movimiento</label>${durM('move_minutes', e.move_minutes)}
+        <label class="f">🌱 Tiempo propio</label>${durM('own_minutes', e.own_minutes)}
+        <label class="f">📱 Pantalla <span>(opcional)</span></label>${durHM('screen', e.screen_minutes)}
+        <label class="f">Nota <span>(opcional)</span></label><input type="text" name="note" maxlength="500" value="${esc(e.note ?? '')}" placeholder="¿Algo para contarle a tu coach?">
+      </div>
+      <button class="btn btn-main" type="submit">Guardar <span class="arr">↗</span></button><div class="err" id="err"></div>
+    </form>
+    <h2>Últimos 14 días</h2>
+    <div class="glass card">${last14(S.logs)}
+      <ul class="list" style="margin-top:10px">${S.logs.slice(0,7).map(l=>`<li><b>${niceDate(l.log_date)}</b>😴 ${fmtMin(l.sleep_minutes)} · 🏃 ${fmtMin(l.move_minutes)} · 🌱 ${fmtMin(l.own_minutes)}</li>`).join('') || '<li class="muted">Todavía no hay registros.</li>'}</ul></div>`;
+  let sel = t;
+  const fill = d => { const x = existing(d), f = document.getElementById('f');
+    const set = (n,v) => f.elements[n].value = v ?? '';
+    set('sleep_h', x.sleep_minutes!=null?Math.floor(x.sleep_minutes/60):''); set('sleep_m', x.sleep_minutes!=null?x.sleep_minutes%60:'');
+    set('screen_h', x.screen_minutes!=null?Math.floor(x.screen_minutes/60):''); set('screen_m', x.screen_minutes!=null?x.screen_minutes%60:'');
+    set('move_minutes', x.move_minutes); set('own_minutes', x.own_minutes); set('note', x.note); };
+  document.getElementById('dsel').onclick = ev => { const b = ev.target.closest('.chip'); if (!b) return; sel = b.dataset.d;
+    document.querySelectorAll('#dsel .chip').forEach(c=>c.classList.toggle('on', c===b)); fill(sel); };
+  document.getElementById('f').onsubmit = async ev => {
+    ev.preventDefault(); const f = new FormData(ev.target), btn = ev.target.querySelector('[type=submit]'); btn.disabled = true;
+    const row = { user_id: me.id, log_date: sel, sleep_minutes: readHM(f,'sleep'), move_minutes: readNum(f,'move_minutes'),
+      own_minutes: readNum(f,'own_minutes'), screen_minutes: readHM(f,'screen'), note: (f.get('note')||'').trim() || null, updated_at: new Date().toISOString() };
+    const { error } = await sb.from('audit_daily_logs').upsert(row, { onConflict: 'user_id,log_date' });
+    if (error) { document.getElementById('err').textContent = 'No se pudo guardar: ' + error.message; btn.disabled = false; return; }
+    await loadClient(); toast('Registro guardado'); go('inicio');
+  };
+}
+
+function cRecursos(){
+  $app.innerHTML = `${header('Recursos')}<div class="pill glass">Se van desbloqueando con tu avance</div>
+    <h1>Tu camino</h1><p class="lead">Cada pieza se abre cuando llega su momento.</p>${unlockList()}`;
+}
+function guard(k){ if (!S.u[k].open) { toast(S.u[k].why); go('recursos'); return false; } return true; }
+
+function cInforme(){
+  if (!guard('informe')) return;
+  const E = S.entries;
+  const scr = avg(E.map(e=>e.screen_minutes)), own = avg(E.map(e=>e.own_minutes)), slp = avg(E.map(sleepFromEntry)), mov = avg(E.map(e=>e.move_minutes));
+  const worst = [...E].sort((a,b)=>((a.energy_am||0)+(a.energy_pm||0))-((b.energy_am||0)+(b.energy_pm||0)))[0];
+  $app.innerHTML = `${header('Informe')}
+    <button class="btn-link noprint" onclick="go('recursos')">← Recursos</button>
+    <div class="pill glass">Informe de punto de partida</div>
+    <h1>${esc(profile.full_name || 'Tu semana')} en números</h1>
+    <p class="lead">Esto es lo que mostró tu semana real. No es un juicio: es tu punto de partida.</p>
+    ${summaryHTML(E)}
+    <h2>Lo que más se destaca</h2>
+    <div class="glass card"><ul class="list">
+      <li><b>Pantalla</b>${fmtMin(scr)} por día equivale a unas ${fx((scr||0)*7/60,0)} horas por semana.</li>
+      <li><b>Tiempo propio</b>${fmtMin(own)} por día, ${fx((own||0)*7/60,1)} horas por semana.</li>
+      <li><b>Sueño</b>${fmtMin(slp)} por noche en promedio.</li>
+      <li><b>Movimiento</b>${fmtMin(mov)} por día.</li>
+      ${worst ? `<li><b>Día más bajo</b>El día ${worst.day} fue el de menos energía${worst.thief ? `: "${esc(worst.thief)}"` : '.'}</li>` : ''}
+    </ul></div>
+    <div class="glass card"><h3>Para la llamada de inicio</h3><p class="muted" style="margin:0">Pensá: de todo esto, ¿qué es lo que más querés que sea distinto en 12 semanas?</p></div>
+    <button class="btn btn-glass noprint" style="width:100%" onclick="print()">Guardar como PDF</button>`;
+}
+function cPlan(){
+  if (!guard('plan')) return;
+  $app.innerHTML = `${header('Plan')}<button class="btn-link" onclick="go('recursos')">← Recursos</button>
+    <div class="pill glass">Pilar 2 · Movimiento sin gimnasio obligatorio</div><h1>Tu plan de movimiento</h1>
+    <p class="lead">3 días por semana, adaptado a tu punto de partida. Se ajusta cada 30 días.</p>
+    <div class="glass card content">${profile.movement_plan ? fmtText(profile.movement_plan) : '<span class="muted">Tu coach todavía está terminando tu plan.</span>'}</div>`;
+}
+function contentPage(key, pillar, extra=''){
+  const c = S.content[key] || { title: key, body: '' };
+  $app.innerHTML = `${header(c.title)}<button class="btn-link" onclick="go('recursos')">← Recursos</button>
+    <div class="pill glass">${pillar}</div><h1>${esc(c.title)}</h1>${extra}
+    <div class="glass card content">${fmtText(c.body)}</div>`;
+}
+function cRecargar(){ if (guard('recargar')) contentPage('recargar', 'Pilar 3 · Fase Reordenar'); }
+function cVolver(){
+  if (!guard('volver')) return;
+  contentPage('volver', 'Pilar 4 · Semanas imperfectas sin abandono',
+    `<p class="lead">Una semana mala no borra lo que hiciste. Seguí estos pasos y retomá hoy.</p>`);
+  $app.insertAdjacentHTML('beforeend', `<button class="btn btn-main" id="back">Volví: retomo hoy <span class="arr">↗</span></button>`);
+  document.getElementById('back').onclick = async () => {
+    const { error } = await sb.from('audit_volver_events').insert({ user_id: me.id });
+    if (error) return toast('No se pudo guardar');
+    await loadClient(); toast('Bien ahí. Cargá tu registro de hoy'); go('registro');
+  };
+}
+function cSatisfaccion(){
+  const w = programWeek(profile), prev = S.feedback.find(f=>f.week===w) || {};
+  $app.innerHTML = `${header('Satisfacción')}<button class="btn-link" onclick="go('inicio')">← Inicio</button>
+    <div class="pill glass">Semana ${w}</div><h1>¿Qué tan conforme estás con el programa esta semana?</h1>
+    <p class="lead">Tu respuesta la ve solo tu coach y lo ayuda a ajustar.</p>
+    <form id="f" class="glass card">${chips('score', prev.score, 10)}<div class="hint"><span>Nada</span><span>Muchísimo</span></div>
+      <label class="f">¿Algo que quieras contar? <span>(opcional)</span></label><textarea name="comment" maxlength="1000">${esc(prev.comment ?? '')}</textarea>
+      <div style="height:16px"></div><button class="btn btn-main" type="submit">Enviar <span class="arr">↗</span></button><div class="err" id="err"></div></form>`;
+  bindChips();
+  document.getElementById('f').onsubmit = async ev => {
+    ev.preventDefault(); const score = chipVal('score'); if (!score) return document.getElementById('err').textContent = 'Elegí un número del 1 al 10.';
+    const { error } = await sb.from('audit_feedback').upsert({ user_id: me.id, week: w, score, comment: (new FormData(ev.target).get('comment')||'').trim() || null }, { onConflict: 'user_id,week' });
+    if (error) return document.getElementById('err').textContent = error.message;
+    await loadClient(); toast('¡Gracias!'); go('inicio');
+  };
+}
+
+// ================= COACH =================
+async function loadCoach(){
+  const since = addDays(today(), -120);
+  const [p, e, l, fb, ve, c] = await Promise.all([
+    sb.from('audit_profiles').select('*').eq('role','client').order('created_at', { ascending:false }),
+    sb.from('audit_entries').select('*'),
+    sb.from('audit_daily_logs').select('*').gte('log_date', since),
+    sb.from('audit_feedback').select('*'),
+    sb.from('audit_volver_events').select('*'),
+    sb.from('audit_content').select('*'),
+  ]);
+  for (const r of [p,e,l,fb,ve,c]) if (r.error) throw r.error;
+  const by = (arr, id) => arr.filter(x=>x.user_id===id);
+  S = { content: Object.fromEntries(c.data.map(x=>[x.key,x])),
+    clients: p.data.map(cl => {
+      const entries = by(e.data, cl.id), logs = by(l.data, cl.id).sort((a,b)=>b.log_date.localeCompare(a.log_date)),
+        feedback = by(fb.data, cl.id).sort((a,b)=>a.week-b.week), volver = by(ve.data, cl.id);
+      const done = auditDone(entries), va = volverActive(entries, logs), w = programWeek(cl);
+      const last = lastActivity(entries, logs);
+      return { p: cl, entries, logs, feedback, volver, done, va, w, last, comp: done ? compliance(logs) : null,
+        sat: feedback.length ? feedback[feedback.length-1].score : null, needsPlan: done && !cl.plan_unlocked };
+    }) };
+}
+function coachRoute(arg){
+  dock([['clientes','Clientes'],['alta','Nuevo cliente'],['contenidos','Contenidos']], view === 'cliente' ? 'clientes' : view);
+  ({ clientes: kClientes, cliente: kCliente, alta: kAlta, contenidos: kContenidos }[view] || kClientes)(arg);
+}
+function kClientes(){
+  const act = S.clients.filter(c=>c.p.active);
+  const comps = act.map(c=>c.comp).filter(x=>x!=null), sats = act.map(c=>c.sat).filter(x=>x!=null);
+  const order = c => (c.va ? 0 : c.needsPlan ? 1 : 2);
+  const list = [...act].sort((a,b)=> order(a)-order(b) || (b.last||'').localeCompare(a.last||''));
+  const inactive = S.clients.filter(c=>!c.p.active);
+  const card = c => {
+    const tags = [];
+    if (c.va) tags.push(`<span class="tag warn">VOLVER activo</span>`);
+    if (c.needsPlan) tags.push(`<span class="tag warn">Liberar plan</span>`);
+    if (!c.entries.length) tags.push(`<span class="tag">Sin empezar</span>`);
+    else if (!c.done) tags.push(`<span class="tag">Auditoría ${new Set(c.entries.map(e=>e.day)).size}/7</span>`);
+    if (c.comp != null) tags.push(`<span class="tag ${c.comp>=5?'ok':c.comp<=2?'warn':''}">Cumplimiento ${c.comp}/7</span>`);
+    if (c.sat != null) tags.push(`<span class="tag ${c.sat>=8?'ok':c.sat<=5?'warn':''}">Satisfacción ${c.sat}/10</span>`);
+    return `<button class="client glass" onclick="go('cliente','${c.p.id}')">
+      <div class="n">${esc(c.p.full_name || c.p.email || 'Sin nombre')}</div>
+      <div class="m">Semana ${c.w} · ${phase(c.w)} · ${c.last ? 'última carga ' + ago(c.last + 'T12:00') : 'sin actividad'}</div>
+      ${c.done ? last14(c.logs) : `<div class="dots">${[1,2,3,4,5,6,7].map(d=>`<i class="${c.entries.some(e=>e.day===d)?'on':''}"></i>`).join('')}</div>`}
+      <div>${tags.join('')}</div></button>`;
+  };
+  $app.innerHTML = `${header('Coach')}
+    <div class="pill glass">Panel del coach</div><h1>Tus clientes</h1>
+    <p class="lead">Arriba, los que necesitan algo de vos.</p>
+    <div class="stats">
+      <div class="stat glass"><div class="k">Activos</div><div class="v">${act.length}</div></div>
+      <div class="stat glass"><div class="k">Cumplimiento</div><div class="v">${comps.length ? fx(avg(comps)) : '–'}<small>/7</small></div></div>
+      <div class="stat glass"><div class="k">Satisfacción</div><div class="v">${sats.length ? fx(avg(sats)) : '–'}<small>/10</small></div></div>
+    </div>
+    ${list.length ? list.map(card).join('') : `<div class="glass card empty">Todavía no diste de alta a ningún cliente.<br><br><button class="btn btn-main" onclick="go('alta')">Dar de alta el primero <span class="arr">↗</span></button></div>`}
+    ${inactive.length ? `<h2>Inactivos</h2>${inactive.map(card).join('')}` : ''}`;
+}
+function kCliente(id){
+  const c = S.clients.find(x=>x.p.id===id); if (!c) return go('clientes');
+  const p = c.p;
+  $app.innerHTML = `${header('Coach')}<button class="btn-link" onclick="go('clientes')">← Todos</button>
+    <div class="pill glass">Semana ${c.w} de ${PROGRAM_WEEKS} · ${phase(c.w)}</div>
+    <h1>${esc(p.full_name || 'Sin nombre')}</h1><p class="lead">${esc(p.email || '')}</p>
+    ${c.va ? `<div class="glass card alert"><h3>VOLVER activo</h3><p class="muted" style="margin:0">Última carga ${ago(c.last + 'T12:00')}. Buen momento para escribirle.</p></div>` : ''}
+    <div class="stats">
+      <div class="stat glass"><div class="k">Cumplimiento</div><div class="v">${c.comp ?? '–'}<small>/7</small></div></div>
+      <div class="stat glass"><div class="k">Satisfacción</div><div class="v">${c.sat ?? '–'}<small>/10</small></div></div>
+      <div class="stat glass"><div class="k">VOLVER</div><div class="v">${c.volver.length}<small> veces</small></div></div>
+    </div>
+    <h2>Plan de movimiento</h2>
+    <div class="glass card">
+      <div class="switch"><div><h3>Plan liberado</h3><div class="small muted">Activalo después de la llamada de inicio</div></div>
+        <button class="tog ${p.plan_unlocked?'on':''}" id="tog" aria-label="Liberar plan"></button></div>
+      <label class="f">Plan <span>(el cliente lo ve tal cual)</span></label>
+      <textarea id="plan" style="min-height:180px" placeholder="Día 1: …&#10;Día 2: …&#10;Día 3: …">${esc(p.movement_plan)}</textarea>
+      <div style="height:12px"></div><button class="btn btn-main" id="savePlan">Guardar plan <span class="arr">↗</span></button>
+    </div>
+    ${c.done ? `<h2>Registro diario</h2><div class="glass card">${last14(c.logs)}
+      <ul class="list" style="margin-top:10px">${c.logs.slice(0,10).map(l=>`<li><b>${niceDate(l.log_date)}</b>😴 ${fmtMin(l.sleep_minutes)} · 🏃 ${fmtMin(l.move_minutes)} · 🌱 ${fmtMin(l.own_minutes)}${l.screen_minutes!=null?` · 📱 ${fmtMin(l.screen_minutes)}`:''}${l.note?`<div class="small muted">${esc(l.note)}</div>`:''}</li>`).join('') || '<li class="muted">Sin registros todavía.</li>'}</ul></div>` : ''}
+    ${c.feedback.length ? `<h2>Satisfacción</h2><div class="glass card"><ul class="list">${c.feedback.slice().reverse().map(f=>`<li><b>Semana ${f.week}</b>${f.score}/10${f.comment?`<div class="small muted">${esc(f.comment)}</div>`:''}</li>`).join('')}</ul></div>` : ''}
+    <h2>Auditoría</h2>${summaryHTML(c.entries)}${c.entries.length ? auditTable(c.entries) : ''}
+    <h2>Ajustes</h2>
+    <div class="glass card">
+      <label class="f" style="margin-top:0">Nombre</label><input type="text" id="nm" value="${esc(p.full_name)}">
+      <label class="f">Inicio del programa <span>(define la semana)</span></label><input type="date" id="sd" value="${p.start_date}">
+      <div class="switch" style="margin-top:18px"><div><h3>Cliente activo</h3><div class="small muted">Los inactivos van al final de la lista</div></div>
+        <button class="tog ${p.active?'on':''}" id="act" aria-label="Activo"></button></div>
+      <div style="height:14px"></div><button class="btn btn-glass" style="width:100%" id="saveSet">Guardar ajustes</button>
+    </div>`;
+  const tog = document.getElementById('tog'), act = document.getElementById('act');
+  tog.onclick = () => tog.classList.toggle('on'); act.onclick = () => act.classList.toggle('on');
+  const save = async (args, msg) => {
+    const { error } = await sb.rpc('audit_coach_update_client', Object.assign({ p_id: id, p_full_name: null, p_start_date: null, p_plan_unlocked: null, p_movement_plan: null, p_active: null }, args));
+    if (error) return toast('Error: ' + error.message);
+    await loadCoach(); toast(msg); kCliente(id);
+  };
+  document.getElementById('savePlan').onclick = () => save({ p_plan_unlocked: tog.classList.contains('on'), p_movement_plan: document.getElementById('plan').value }, 'Plan guardado');
+  document.getElementById('saveSet').onclick = () => save({ p_full_name: document.getElementById('nm').value.trim(), p_start_date: document.getElementById('sd').value || null, p_active: act.classList.contains('on') }, 'Ajustes guardados');
+}
+function kAlta(){
+  const pw = Math.random().toString(36).slice(2, 6) + '-' + Math.random().toString(36).slice(2, 6);
+  $app.innerHTML = `${header('Coach')}<div class="pill glass">Nuevo cliente</div><h1>Dar de alta</h1>
+    <p class="lead">Creás la cuenta y le pasás el acceso por WhatsApp.</p>
+    <form id="f" class="glass card">
+      <label class="f" style="margin-top:0">Nombre y apellido</label><input type="text" name="full_name" required>
+      <label class="f">Email</label><input type="email" name="email" required>
+      <label class="f">Contraseña inicial</label><input type="text" name="password" value="${pw}" required minlength="6">
+      <label class="f">Inicio del programa</label><input type="date" name="start_date" value="${today()}">
+      <div style="height:18px"></div><button class="btn btn-main" type="submit">Crear cuenta <span class="arr">↗</span></button><div class="err" id="err"></div>
+    </form><div id="done"></div>`;
+  document.getElementById('f').onsubmit = async ev => {
+    ev.preventDefault(); const f = new FormData(ev.target), btn = ev.target.querySelector('[type=submit]'), err = document.getElementById('err');
+    btn.disabled = true; err.textContent = '';
+    const body = Object.fromEntries(f.entries());
+    const { data, error } = await sb.functions.invoke('crear-cliente', { body });
+    let msg = error ? (await error.context?.json?.().catch(()=>null))?.error || error.message : data?.error;
+    if (msg) { err.textContent = msg; btn.disabled = false; return; }
+    const link = location.origin + location.pathname;
+    const text = `Hola ${body.full_name.split(' ')[0]}! Ya tenés tu acceso a tu Bitácora.\n\nEntrá acá: ${link}\nEmail: ${body.email}\nContraseña: ${body.password}\n\nArrancamos con la auditoría de 7 días.`;
+    ev.target.remove();
+    document.getElementById('done').innerHTML = `<div class="glass card"><h3>Cuenta creada ✓</h3><p class="muted">Mandale esto:</p>
+      <div class="creds">${esc(text)}</div><div style="height:14px"></div>
+      <a class="btn btn-main" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text)}">Enviar por WhatsApp <span class="arr">↗</span></a>
+      <div style="height:10px"></div><button class="btn btn-glass" style="width:100%" onclick="go('alta')">Dar de alta otro</button></div>`;
+    loadCoach();
+  };
+}
+function kContenidos(){
+  const keys = ['recargar','volver'];
+  $app.innerHTML = `${header('Coach')}<div class="pill glass">Contenidos</div><h1>Tus protocolos</h1>
+    <p class="lead">Lo que escribas acá lo ven tus clientes cuando se desbloquea. Podés usar **negrita**.</p>
+    ${keys.map(k => { const c = S.content[k] || { title: k, body: '' }; return `<div class="glass card">
+      <label class="f" style="margin-top:0">Título</label><input type="text" id="t_${k}" value="${esc(c.title)}">
+      <label class="f">Contenido</label><textarea id="b_${k}" style="min-height:220px">${esc(c.body)}</textarea>
+      <div style="height:12px"></div><button class="btn btn-main" onclick="saveContent('${k}')">Guardar <span class="arr">↗</span></button></div>`; }).join('')}`;
+}
+async function saveContent(k){
+  const { error } = await sb.from('audit_content').upsert({ key: k, title: document.getElementById('t_'+k).value.trim() || k,
+    body: document.getElementById('b_'+k).value, updated_at: new Date().toISOString() });
+  if (error) return toast('Error: ' + error.message);
+  await loadCoach(); toast('Guardado');
+}
+
+// ================= ARRANQUE =================
+async function boot(){
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return renderAuth(new URLSearchParams(location.search).has('registro') ? 'signup' : 'login');
+    me = session.user;
+    const { data, error } = await sb.from('audit_profiles').select('*').eq('id', me.id).maybeSingle();
+    if (error) throw error;
+    profile = data || { full_name: me.user_metadata?.full_name || '', role: 'client', start_date: today(), plan_unlocked: false, movement_plan: '' };
+    if (profile.role === 'coach') { await loadCoach(); view = 'clientes'; coachRoute(); }
+    else { await loadClient(); view = 'inicio'; clientRoute(); }
+  } catch (e) {
+    $app.innerHTML = `<div class="glass card"><h3>Algo falló</h3><p class="muted">${esc(e.message)}</p><button class="btn btn-main" onclick="boot()">Reintentar</button></div>`;
+  }
+}
+boot();
+</script>
+</body>
+</html>
