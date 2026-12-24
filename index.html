@@ -318,6 +318,47 @@ async function openHtml(id){
   } catch (e) { toast('No se pudo abrir el archivo'); }
 }
 
+
+// ---------- notificaciones ----------
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const pushSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+let swReg = null;
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').then(r => swReg = r).catch(()=>{});
+async function pushState(){
+  if (!pushSupported) return isIOS && !isStandalone ? 'install' : 'unsupported';
+  if (Notification.permission === 'denied') return 'denied';
+  const reg = swReg || await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  return sub && Notification.permission === 'granted' ? 'on' : 'off';
+}
+const b64ToU8 = b => { const p = '='.repeat((4 - b.length % 4) % 4), r = atob((b + p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+async function enablePush(){
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') return toast('Sin permiso no te puedo avisar');
+    let { data: key } = await sb.rpc('audit_vapid_public');
+    if (!key) { const r = await sb.functions.invoke('recordatorio', { body: { action: 'vapid' } }); key = r.data?.publicKey; }
+    const reg = swReg || await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(key) });
+    const j = sub.toJSON();
+    const { error } = await sb.from('audit_push_subs').upsert({ user_id: me.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, { onConflict: 'endpoint' });
+    if (error) throw error;
+    await sb.functions.invoke('recordatorio', { body: { action: 'test' } });
+    toast('Recordatorios activados');
+    go(view);
+  } catch (e) { toast('No se pudo activar: ' + e.message); }
+}
+async function pushCard(){
+  const st = await pushState(), el = document.getElementById('pushSlot'); if (!el) return;
+  if (st === 'on' || st === 'unsupported') { el.innerHTML = ''; return; }
+  el.innerHTML = st === 'install'
+    ? `<div class="glass card"><h3>🔔 Recibí un recordatorio a la noche</h3><p class="muted" style="margin:0">En iPhone primero instalá la app: tocá compartir (el cuadrado con la flecha) y "Agregar a inicio". Después abrila desde el ícono y activalo acá.</p></div>`
+    : st === 'denied'
+    ? `<div class="glass card"><h3>🔔 Recordatorios bloqueados</h3><p class="muted" style="margin:0">Habilitá las notificaciones de esta app en los ajustes del celular.</p></div>`
+    : `<button class="unlock glass" onclick="enablePush()"><span class="ic">🔔</span><span><div class="t">Activar recordatorio nocturno</div><div class="s">Te aviso a las 21:30 si todavía no cargaste el día</div></span><span class="go">›</span></button>`;
+}
+
 // ================= AUTH =================
 function renderAuth(mode){
   $dock.classList.add('hidden');
@@ -413,8 +454,10 @@ function cInicio(){
       <p class="muted" style="margin:0 0 14px">Pasaron unos días sin registrar. No arrancás de cero: retomás desde donde estás.</p>
       <button class="btn btn-main" onclick="go('volver')">Abrir VOLVER <span class="arr">↗</span></button></div>` : ''}
     <div class="glass card">${task}</div>
+    <div id="pushSlot"></div>
     ${done && !rated ? `<button class="unlock glass" onclick="go('satisfaccion')"><span class="ic">★</span><span><div class="t">¿Cómo venís con el programa?</div><div class="s">Puntuá la semana ${w}, te lleva 10 segundos</div></span><span class="go">›</span></button>` : ''}
     <h2>Tu camino</h2>${unlockList()}`;
+  pushCard();
 }
 
 function cAuditoria(){

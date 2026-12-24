@@ -170,3 +170,7 @@ create policy "contenidos subir coach" on storage.objects for insert to authenti
 create policy "contenidos editar coach" on storage.objects for update to authenticated using (bucket_id = 'contenidos' and (select public.audit_is_coach()));
 create policy "contenidos borrar coach" on storage.objects for delete to authenticated using (bucket_id = 'contenidos' and (select public.audit_is_coach()));
 create unique index if not exists audit_one_coach on public.audit_profiles ((true)) where role = 'coach';
+
+-- Notificaciones push (ver migración "notificaciones" en Supabase)
+-- audit_push_subs: suscripciones por dispositivo. audit_secrets: claves VAPID y token del cron (solo lo lee el servidor).
+-- Cron diario 00:30 UTC (21:30 Argentina) que llama a la edge function "recordatorio".
